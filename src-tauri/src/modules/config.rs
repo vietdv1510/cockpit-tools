@@ -128,6 +128,9 @@ pub struct UserConfig {
     /// Kiro 配额预警阈值（百分比）
     #[serde(default = "default_kiro_quota_alert_threshold")]
     pub kiro_quota_alert_threshold: i32,
+    /// 是否隐藏托盘图标
+    #[serde(default = "default_hide_tray_icon")]
+    pub hide_tray_icon: bool,
 }
 
 /// 窗口关闭行为
@@ -238,6 +241,9 @@ fn default_kiro_quota_alert_enabled() -> bool {
 fn default_kiro_quota_alert_threshold() -> i32 {
     20
 }
+fn default_hide_tray_icon() -> bool {
+    false
+}
 
 impl Default for UserConfig {
     fn default() -> Self {
@@ -272,6 +278,7 @@ impl Default for UserConfig {
             windsurf_quota_alert_threshold: default_windsurf_quota_alert_threshold(),
             kiro_quota_alert_enabled: default_kiro_quota_alert_enabled(),
             kiro_quota_alert_threshold: default_kiro_quota_alert_threshold(),
+            hide_tray_icon: default_hide_tray_icon(),
         }
     }
 }

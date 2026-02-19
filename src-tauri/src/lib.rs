@@ -32,6 +32,8 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             let _ = app.get_webview_window("main").map(|window| {
+                #[cfg(target_os = "macos")]
+                let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
                 let _ = window.show();
                 let _ = window.unminimize();
                 let _ = window.set_focus();
@@ -39,6 +41,9 @@ pub fn run() {
         }))
         .setup(|app| {
             info!("Cockpit Tools 启动...");
+
+            #[cfg(target_os = "macos")]
+            let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
 
             // 存储全局 AppHandle
             let _ = APP_HANDLE.set(app.handle().clone());
@@ -70,9 +75,14 @@ pub fn run() {
                 modules::websocket::start_server().await;
             });
 
-            // 初始化系统托盘
-            if let Err(e) = modules::tray::create_tray(app.handle()) {
-                logger::log_error(&format!("[Tray] 创建系统托盘失败: {}", e));
+            // 初始化系统托盘 (根据配置决定是否显示)
+            let config = modules::config::get_user_config();
+            if !config.hide_tray_icon {
+                if let Err(e) = modules::tray::create_tray(app.handle()) {
+                    logger::log_error(&format!("[Tray] 创建系统托盘失败: {}", e));
+                }
+            } else {
+                info!("[Tray] 根据配置已隐藏托盘图标");
             }
 
             Ok(())

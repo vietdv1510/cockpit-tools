@@ -77,6 +77,8 @@ pub struct GeneralConfig {
     pub kiro_quota_alert_enabled: bool,
     /// Kiro 配额预警阈值（百分比）
     pub kiro_quota_alert_threshold: i32,
+    /// 是否隐藏托盘图标
+    pub hide_tray_icon: bool,
 }
 
 #[tauri::command]
@@ -180,6 +182,7 @@ pub fn save_network_config(ws_enabled: bool, ws_port: u16) -> Result<bool, Strin
         windsurf_quota_alert_threshold: current.windsurf_quota_alert_threshold,
         kiro_quota_alert_enabled: current.kiro_quota_alert_enabled,
         kiro_quota_alert_threshold: current.kiro_quota_alert_threshold,
+        hide_tray_icon: current.hide_tray_icon,
     };
 
     config::save_user_config(&new_config)?;
@@ -227,6 +230,7 @@ pub fn get_general_config() -> Result<GeneralConfig, String> {
         windsurf_quota_alert_threshold: user_config.windsurf_quota_alert_threshold,
         kiro_quota_alert_enabled: user_config.kiro_quota_alert_enabled,
         kiro_quota_alert_threshold: user_config.kiro_quota_alert_threshold,
+        hide_tray_icon: user_config.hide_tray_icon,
     })
 }
 
@@ -262,6 +266,7 @@ pub fn save_general_config(
     windsurf_quota_alert_threshold: Option<i32>,
     kiro_quota_alert_enabled: Option<bool>,
     kiro_quota_alert_threshold: Option<i32>,
+    hide_tray_icon: Option<bool>,
 ) -> Result<(), String> {
     let current = config::get_user_config();
     let normalized_opencode_path = opencode_app_path.trim().to_string();
@@ -330,7 +335,10 @@ pub fn save_general_config(
             .unwrap_or(current.kiro_quota_alert_enabled),
         kiro_quota_alert_threshold: kiro_quota_alert_threshold
             .unwrap_or(current.kiro_quota_alert_threshold),
+        hide_tray_icon: hide_tray_icon.unwrap_or(current.hide_tray_icon),
     };
+
+    let tray_visibility_changed = current.hide_tray_icon != new_config.hide_tray_icon;
 
     config::save_user_config(&new_config)?;
 
@@ -345,8 +353,30 @@ pub fn save_general_config(
         modules::sync_settings::write_sync_setting("language", &normalized_language);
 
         // 仅在语言变更时刷新托盘菜单，避免无关配置触发托盘重建
-        if let Err(err) = modules::tray::update_tray_menu(&app) {
-            modules::logger::log_warn(&format!("[Tray] 语言变更后刷新托盘失败: {}", err));
+        if !new_config.hide_tray_icon {
+            if let Err(err) = modules::tray::update_tray_menu(&app) {
+                modules::logger::log_warn(&format!("[Tray] 语言变更后刷新托盘失败: {}", err));
+            }
+        }
+    }
+
+    if tray_visibility_changed {
+        if new_config.hide_tray_icon {
+            // 需要隐藏托盘
+            if let Some(tray) = app.tray_by_id(modules::tray::TRAY_ID) {
+                let _ = tray.set_visible(false);
+                // Tauri 目前没有销毁托盘的 API，只能隐藏
+            }
+        } else {
+            // 需要显示托盘
+            if let Some(tray) = app.tray_by_id(modules::tray::TRAY_ID) {
+                let _ = tray.set_visible(true);
+            } else {
+                // 如果托盘从未创建，尝试创建
+                if let Err(e) = modules::tray::create_tray(&app) {
+                    modules::logger::log_warn(&format!("[Tray] 启用托盘失败: {}", e));
+                }
+            }
         }
     }
 

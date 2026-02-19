@@ -451,7 +451,9 @@
       "kiroPathSelect": "Select",
       "kiroPathReset": "Reset to default",
       "codexLaunchOnSwitch": "Launch Codex App when switching Codex",
-      "codexLaunchOnSwitchDesc": "Start or restart Codex App after switching accounts"
+      "codexLaunchOnSwitchDesc": "Start or restart Codex App after switching accounts",
+      "hideTrayIcon": "Hide Menu Bar Icon",
+      "hideTrayIconDesc": "Enabling this will hide the icon from the Menu Bar. To show it again, simply restart the app from your Applications folder."
     },
     "network": {
       "apiTitle": "Antigravity Cockpit API",

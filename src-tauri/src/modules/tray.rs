@@ -95,6 +95,7 @@ pub mod menu_ids {
     pub const SHOW_WINDOW: &str = "show_window";
     pub const REFRESH_QUOTA: &str = "refresh_quota";
     pub const SETTINGS: &str = "settings";
+    pub const HIDE_TRAY: &str = "hide_tray";
     pub const QUIT: &str = "quit";
 }
 
@@ -117,8 +118,11 @@ pub fn create_tray<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<TrayIcon<R>,
 
     let menu = build_tray_menu(app)?;
 
+    let icon = tauri::image::Image::from_bytes(include_bytes!("../../icons/tray-icon.png"))?;
+
     let tray = TrayIconBuilder::with_id(TRAY_ID)
-        .icon(app.default_window_icon().unwrap().clone())
+        .icon(icon)
+        .icon_as_template(true)
         .menu(&menu)
         .show_menu_on_left_click(false)
         .tooltip("Cockpit Tools")
@@ -153,6 +157,13 @@ fn build_tray_menu<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<Menu<R>, tau
         app,
         menu_ids::SETTINGS,
         get_text("settings", lang),
+        true,
+        None::<&str>,
+    )?;
+    let hide_tray = MenuItem::with_id(
+        app,
+        menu_ids::HIDE_TRAY,
+        get_text("hide_tray", lang),
         true,
         None::<&str>,
     )?;
@@ -224,6 +235,7 @@ fn build_tray_menu<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<Menu<R>, tau
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     menu.append(&refresh_quota)?;
     menu.append(&settings)?;
+    menu.append(&hide_tray)?;
     menu.append(&PredefinedMenuItem::separator(app)?)?;
     menu.append(&quit)?;
     Ok(menu)
@@ -1021,6 +1033,17 @@ fn handle_menu_event<R: Runtime>(app: &tauri::AppHandle<R>, event: tauri::menu::
                 let _ = app.emit("tray:navigate", "settings");
             }
         }
+        menu_ids::HIDE_TRAY => {
+            let mut config = crate::modules::config::get_user_config();
+            config.hide_tray_icon = true;
+            if let Err(e) = crate::modules::config::save_user_config(&config) {
+                logger::log_error(&format!("[Tray] 保存配置失败: {}", e));
+            }
+            if let Some(tray) = app.tray_by_id(TRAY_ID) {
+                tray.set_visible(false).unwrap();
+            }
+            info!("[Tray] 用户选择隐藏托盘图标");
+        }
         menu_ids::QUIT => {
             info!("[Tray] 用户选择退出应用");
             app.exit(0);
@@ -1162,6 +1185,19 @@ fn get_text(key: &str, lang: &str) -> String {
         ("reset_done", "ru") => "Сброс выполнен".to_string(),
         ("more_platforms", "ru") => "Другие платформы".to_string(),
         ("no_platform_selected", "ru") => "Платформы для трея не выбраны".to_string(),
+        
+        // Tiếng Việt
+        ("show_window", "vi") => "Hiện cửa sổ chính".to_string(),
+        ("refresh_quota", "vi") => "🔄 Cập nhật hạn mức".to_string(),
+        ("settings", "vi") => "⚙️ Cài đặt...".to_string(),
+        ("quit", "vi") => "❌ Thoát".to_string(),
+        ("not_logged_in", "vi") => "Chưa đăng nhập".to_string(),
+        ("loading", "vi") => "Đang tải...".to_string(),
+        ("reset", "vi") => "Đặt lại".to_string(),
+        ("reset_done", "vi") => "Đã đặt lại".to_string(),
+        ("more_platforms", "vi") => "Thêm nền tảng".to_string(),
+        ("no_platform_selected", "vi") => "Chưa chọn nền tảng hiển thị".to_string(),
+        ("hide_tray", "vi") => "🙈 Ẩn biểu tượng thanh Menu".to_string(),
 
         // 默认英文
         ("show_window", _) => "Show Window".to_string(),
@@ -1174,6 +1210,12 @@ fn get_text(key: &str, lang: &str) -> String {
         ("reset_done", _) => "Reset done".to_string(),
         ("more_platforms", _) => "More platforms".to_string(),
         ("no_platform_selected", _) => "No tray platforms selected".to_string(),
+        ("hide_tray", "zh-cn") => "🙈 隐藏菜单栏图标".to_string(),
+        ("hide_tray", "zh-tw") => "🙈 隱藏功能表列圖示".to_string(),
+        ("hide_tray", "en") => "🙈 Hide Menu Bar Icon".to_string(),
+        ("hide_tray", "ja") => "🙈 メニューバーアイコンを隠す".to_string(),
+        ("hide_tray", "ru") => "🙈 Скрыть значок в меню".to_string(),
+        ("hide_tray", _) => "🙈 Hide Menu Bar Icon".to_string(),
 
         _ => key.to_string(),
     }

@@ -451,7 +451,9 @@
       "kiroPathSelect": "选择",
       "kiroPathReset": "重置默认",
       "codexLaunchOnSwitch": "切换 Codex 时自动启动 Codex App",
-      "codexLaunchOnSwitchDesc": "切换账号后自动启动或重启 Codex App"
+      "codexLaunchOnSwitchDesc": "切换账号后自动启动或重启 Codex App",
+      "hideTrayIcon": "隐藏菜单栏图标",
+      "hideTrayIconDesc": "开启后将隐藏托盘图标。若需找回，重启应用即可显示主界面。"
     },
     "network": {
       "apiTitle": "反重力驾驶舱 API",
